@@ -39,6 +39,7 @@ typedef enum {
 typedef enum {
   SUCCES = 0,
   ERR_DEFAUT = 1,
+  ERR_CONFIG_STARTED = 2,
   ERR_TYPE_MESURE = 3,  
   ERR_NOM_COMMANDE=4,
   ERR_CHECKSUM = 5,
@@ -64,7 +65,7 @@ typedef enum {
 
 //Prototype de fonction
 uint8_t analyseTrame(char *rxMessage);
-erreurTrame supprimeSeparateur(char *rxMessage, uint16_t index, uint8_t *longueurChamp);
+erreurTrame trouverSeparateur(char *rxMessage, uint16_t index, uint8_t *longueurChamp);
 bool verifyChecksum(char *rxMessage, uint16_t indexFin);
 
 

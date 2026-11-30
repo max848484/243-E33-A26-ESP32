@@ -38,34 +38,42 @@ uint8_t analyseTrame(char *rxMessage){
         break;
 
       case ETAT_DEBUT_TROUVE:
-        monErreur = supprimeSeparateur(rxMessage, index, &longueurChamp);
+        monErreur = trouverSeparateur(rxMessage, index, &longueurChamp);
         if (monErreur != SUCCES){
           break; // on a rencontré une erreur, on sort.
         }
 
-        if (strcmp(&rxMessage[index], "CONFIG") == 0){
+        if (strncmp(&rxMessage[index], "CONFIG", longueurChamp-1) == 0){
+          //printf("CONFIG received\n");
           index = index + longueurChamp;
           monEtat = ETAT_CONFIG;
         }
-        else if(strcmp(&rxMessage[index], "DATA") == 0){
+        else if (strncmp(&rxMessage[index], "DATA", longueurChamp-1) == 0){    
+          //printf("DATA received\n"); 
           index = index + longueurChamp;
           monEtat = ETAT_DATA;
         }
         else{
-          printf("Erreur de nom de trame");
+          //printf("Erreur de nom de trame");
           monErreur = ERR_NOM_COMMANDE;
         }
         break;
 
       case ETAT_CONFIG:
-        monErreur = supprimeSeparateur(rxMessage, index, &longueurChamp);
+        monErreur = trouverSeparateur(rxMessage, index, &longueurChamp);
         if (monErreur != SUCCES){
           break; // on a rencontré une erreur, on sort.
         }
 
-        if (strcmp(&rxMessage[index], "START") == 0){
+        if ((strncmp(&rxMessage[index], "START", longueurChamp-1) == 0) && (NON_DEFINI == monTypeService)){
+          //printf("START received \n");
           index = index + longueurChamp;
           monEtat = ETAT_START;
+        }
+        else if (NON_DEFINI != monTypeService){
+          //Le serveur a déjà été démarré. Le changement de type es seulement possible à la suite d'un reset.
+          //printf("ERR_CONFIG_STARTED \n");
+          monErreur = ERR_CONFIG_STARTED;
         }
         else{
           monErreur = ERR_NOM_COMMANDE;
@@ -73,7 +81,7 @@ uint8_t analyseTrame(char *rxMessage){
         break;
 
       case ETAT_START:
-        monErreur = supprimeSeparateur(rxMessage, index, &longueurChamp);
+        monErreur = trouverSeparateur(rxMessage, index, &longueurChamp);
         if (monErreur != SUCCES){
           break; // on a rencontré une erreur, on sort.
         }
@@ -84,32 +92,32 @@ uint8_t analyseTrame(char *rxMessage){
         break;
 
       case ETAT_CONFIG_TYPE:
-        monErreur = supprimeSeparateur(rxMessage, index, &longueurChamp);
+        monErreur = trouverSeparateur(rxMessage, index, &longueurChamp);
         if (monErreur != SUCCES){
           break; // on a rencontré une erreur, on sort.
         }
 
-        if (strcmp(&rxMessage[index], "TEMP") == 0){
+        if (strncmp(&rxMessage[index], "TEMP", longueurChamp) == 0){
           monTypeService = TEMP;
           index = index + longueurChamp;
           monEtat = ETAT_CONFIG_CHECKSUM;
         }
-        else if (strcmp(&rxMessage[index], "VENT_VIT") == 0){
+        else if (strncmp(&rxMessage[index], "VENT_VIT", longueurChamp) == 0){
           monTypeService = VENT_VIT;
           index = index + longueurChamp;
           monEtat = ETAT_CONFIG_CHECKSUM;
         }
-        else if (strcmp(&rxMessage[index], "VENT_DIR") == 0){
+        else if (strncmp(&rxMessage[index], "VENT_DIR", longueurChamp) == 0){
           monTypeService = VENT_DIR;
           index = index + longueurChamp;
           monEtat = ETAT_CONFIG_CHECKSUM;
         }        
-        else if (strcmp(&rxMessage[index], "PLUIE") == 0){
+        else if (strncmp(&rxMessage[index], "PLUIE", longueurChamp) == 0){
           monTypeService = PLUIE;
           index = index + longueurChamp;
           monEtat = ETAT_CONFIG_CHECKSUM;
         }
-        else if (strcmp(&rxMessage[index], "LUM") == 0){
+        else if (strncmp(&rxMessage[index], "LUM", longueurChamp) == 0){
           monTypeService = LUM;
           index = index + longueurChamp;
           monEtat = ETAT_CONFIG_CHECKSUM;
@@ -159,14 +167,14 @@ uint8_t analyseTrame(char *rxMessage){
           break;
         }
 
-        monErreur = supprimeSeparateur(rxMessage, index, &longueurChamp);
+        monErreur = trouverSeparateur(rxMessage, index, &longueurChamp);
         if (monErreur != SUCCES){
           break; // on a rencontré une erreur, on sort.
         }        
 
         //printf("test ETAT_DATA &rxMessage[index]==%s\n", &rxMessage[index]);
 
-        if (strcmp(&rxMessage[index], "TEMP") == 0){
+        if (strncmp(&rxMessage[index], "TEMP", longueurChamp) == 0){
           if (TEMP != monTypeService){
             monErreur = ERR_SERVICE_NOT_STARTED;
             break;
@@ -175,7 +183,7 @@ uint8_t analyseTrame(char *rxMessage){
           index = index + longueurChamp;
           monEtat = ETAT_VALEUR;
         }
-        else if(strcmp(&rxMessage[index], "HUM") == 0){
+        else if(strncmp(&rxMessage[index], "HUM", longueurChamp) == 0){
           if (TEMP != monTypeService){
             monErreur = ERR_SERVICE_NOT_STARTED;
             break;
@@ -184,7 +192,8 @@ uint8_t analyseTrame(char *rxMessage){
           index = index + longueurChamp;
           monEtat = ETAT_VALEUR;
         }
-        else if(strcmp(&rxMessage[index], "VENT_VIT") == 0){
+        else if(strncmp(&rxMessage[index], "VENT_VIT", longueurChamp) == 0){
+          //printf("VENT_VIT received\n");
           if (VENT_VIT != monTypeService){
             monErreur = ERR_SERVICE_NOT_STARTED;
             break;
@@ -192,7 +201,7 @@ uint8_t analyseTrame(char *rxMessage){
           index = index + longueurChamp;
           monEtat = ETAT_VALEUR;
         }
-        else if(strcmp(&rxMessage[index], "VENT_DIR") == 0){
+        else if(strncmp(&rxMessage[index], "VENT_DIR", longueurChamp) == 0){
           if (VENT_DIR != monTypeService){
             monErreur = ERR_SERVICE_NOT_STARTED;
             break;
@@ -200,7 +209,7 @@ uint8_t analyseTrame(char *rxMessage){
           index = index + longueurChamp;
           monEtat = ETAT_VALEUR;
         }
-        else if(strcmp(&rxMessage[index], "PLUIE") == 0){
+        else if(strncmp(&rxMessage[index], "PLUIE", longueurChamp) == 0){
           if (PLUIE != monTypeService){
             monErreur = ERR_SERVICE_NOT_STARTED;
             break;
@@ -208,7 +217,7 @@ uint8_t analyseTrame(char *rxMessage){
           index = index + longueurChamp;
           monEtat = ETAT_VALEUR;
         }
-        else if(strcmp(&rxMessage[index], "LUM") == 0){
+        else if(strncmp(&rxMessage[index], "LUM", longueurChamp) == 0){
           if (LUM != monTypeService){
             monErreur = ERR_SERVICE_NOT_STARTED;
             break;
@@ -222,7 +231,7 @@ uint8_t analyseTrame(char *rxMessage){
         
         break;
       case ETAT_VALEUR:
-        monErreur = supprimeSeparateur(rxMessage, index, &longueurChamp);
+        monErreur = trouverSeparateur(rxMessage, index, &longueurChamp);
         if (monErreur != SUCCES){
           break; // on a rencontré une erreur, on sort.
         }
@@ -254,6 +263,7 @@ uint8_t analyseTrame(char *rxMessage){
           }
         }
         else if (VENT_VIT == monTypeService){
+          //printf("VENT_VIT val == %i\n", value);
           setBleVentVit(value*100);
         }
         else if (VENT_DIR == monTypeService){
@@ -301,15 +311,15 @@ uint8_t analyseTrame(char *rxMessage){
 }
 
 /*
-  Cette fonction trouve le prochain séprateur (point-virgule ou * ou =) dans le message rxMessage 
-  et le remplace par '\0' (fin de chaîne).
+  Cette fonction détermine le nombre de caractère avant le prochain séprateur (point-virgule ou * 
+  ou =) dans le message rxMessage.
   Paramètres:
     - rxMessage: le message à analyser
     - index: l'index de départ pour la recherche du séparateur
-    - longueurChamp: un pointeur vers une variable qui contiendra la longueur du champ trouvé
+    - longueurChamp: un pointeur vers une variable qui contiendra la longueur du champ trouvé, incluant le séparateur
   Retourne erreurTrame, SUCCES si un séparateur a été trouvé, sinon ERR_FIN_TRAME
 */
-erreurTrame supprimeSeparateur(char *rxMessage, uint16_t index, uint8_t *longueurChamp){
+erreurTrame trouverSeparateur(char *rxMessage, uint16_t index, uint8_t *longueurChamp){
   erreurTrame monErreur;
 
   index = index + 1;
@@ -322,7 +332,6 @@ erreurTrame supprimeSeparateur(char *rxMessage, uint16_t index, uint8_t *longueu
   }
 
   if ((rxMessage[index] == ';') || (rxMessage[index] == '*') || (rxMessage[index] == '=')){
-    rxMessage[index] = '\0';
     monErreur = SUCCES;
   }
   else{
@@ -372,9 +381,8 @@ bool verifyChecksum(char *rxMessage, uint16_t indexFin){
     return true;
   }
   else{
-    //TODO: commenter la ligne suivante avant la relâche
-    printf("\nchecksum false !  icheckSumComputed =0x%x -  icheckSumReceived = 0x%x\n", 
-      icheckSumComputed, icheckSumReceived);
+      //printf("\nchecksum false !  icheckSumComputed =0x%x -  icheckSumReceived = 0x%x\n", 
+      //icheckSumComputed, icheckSumReceived);
     return false;
   }
 
